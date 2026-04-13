@@ -1,0 +1,31 @@
+{
+  "name": "stock-agent-aws-cdk",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "bootstrap": "cdk bootstrap",
+    "synth": "cdk synth",
+    "synth:dev": "cdk synth StockAgentDevStack",
+    "synth:prod": "cdk synth StockAgentProdStack",
+    "diff:dev": "cdk diff StockAgentDevStack",
+    "diff:prod": "cdk diff StockAgentProdStack",
+    "deploy:dev": "cdk deploy StockAgentDevStack",
+    "deploy:prod": "cdk deploy StockAgentProdStack",
+    "deploy:all": "cdk deploy --all",
+    "destroy:dev": "cdk destroy StockAgentDevStack",
+    "destroy:prod": "cdk destroy StockAgentProdStack",
+    "ls": "cdk ls"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "aws-cdk": "^2.170.0",
+    "typescript": "~5.7.0"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.170.0",
+    "constructs": "^10.4.2",
+    "dotenv": "^16.6.1"
+  }
+}
