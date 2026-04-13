@@ -87,7 +87,12 @@ export class StockAgentStack extends cdk.Stack {
       desiredCount: envConfig.ecs.desiredCount,
       userPool: this.cognitoModule.userPool,
       userPoolClient: this.cognitoModule.userPoolClient,
+      langfuseSecret: this.secretsModule.langfuseSecret,
+      bedrockModelId: process.env.BEDROCK_MODEL_ID || "anthropic.claude-3-5-sonnet-20241022-v2:0",
     });
+
+    // Grant ECS execution role access to read Langfuse secret
+    this.secretsModule.langfuseSecret.grantRead(this.iamModule.ecsExecutionRole);
 
     // Monitoring: CloudWatch Dashboard y Alarms
     this.monitoringModule = new MonitoringModule(this, "Monitoring", {

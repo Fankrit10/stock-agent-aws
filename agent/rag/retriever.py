@@ -23,7 +23,7 @@ class DocumentRetriever:
     def create_vector_store(self, documents: List[Document]):
         """Create FAISS vector store from documents, in batches with progress logging."""
         total = len(documents)
-        print(f"🔢 Creating embeddings for {total} chunks (batch size={EMBED_BATCH_SIZE})...")
+        print(f"[embeddings] Creating embeddings for {total} chunks (batch size={EMBED_BATCH_SIZE})...")
         print(f"   This can take several minutes for large document sets — hang tight.")
 
         start = time.time()
@@ -50,7 +50,7 @@ class DocumentRetriever:
             eta = (elapsed_total / batches_done) * batches_left if batches_done else 0
             print(f"   └─ batch done in {elapsed_batch:.1f}s  |  total {elapsed_total:.0f}s elapsed  |  ~{eta:.0f}s remaining")
 
-        print(f"✓ Vector store created — {total} chunks embedded in {time.time()-start:.1f}s")
+        print(f"[OK] Vector store created -- {total} chunks embedded in {time.time()-start:.1f}s")
     
     def save_vector_store(self):
         """Save vector store to disk."""
@@ -59,7 +59,7 @@ class DocumentRetriever:
         
         self.vector_store_path.mkdir(parents=True, exist_ok=True)
         self.vector_store.save_local(str(self.vector_store_path))
-        print(f"💾 Vector store saved to: {self.vector_store_path.absolute()}")
+        print(f"[saved] Vector store saved to: {self.vector_store_path.absolute()}")
     
     def load_vector_store(self):
         """Load vector store from disk."""
@@ -71,7 +71,7 @@ class DocumentRetriever:
             self.embeddings,
             allow_dangerous_deserialization=True
         )
-        print(f"📂 Vector store loaded from: {self.vector_store_path.absolute()}")
+        print(f"[loaded] Vector store loaded from: {self.vector_store_path.absolute()}")
     
     def get_retriever(self, k: int = 4):
         """Get retriever for similarity search."""
@@ -112,7 +112,7 @@ class DocumentRetriever:
         retriever.save_vector_store()
         
         print("=" * 60)
-        print("✅ Retriever built successfully!")
+        print("[OK] Retriever built successfully!")
         print("=" * 60)
         
         return retriever

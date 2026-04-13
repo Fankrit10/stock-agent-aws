@@ -1,10 +1,10 @@
 # Multi-stage build for Stock Agent AWS
-FROM python:3.11-slim as builder
+FROM python:3.12-slim AS builder
 
 WORKDIR /app
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Patch OS vulnerabilities and install build deps
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     gcc \
     g++ \
     && rm -rf /var/lib/apt/lists/*
@@ -14,9 +14,12 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
 
 # Final stage
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
+
+# Patch OS vulnerabilities in final image
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 # Copy installed packages from builder
 COPY --from=builder /root/.local /root/.local
@@ -25,7 +28,7 @@ COPY --from=builder /root/.local /root/.local
 COPY api/ ./api/
 COPY agent/ ./agent/
 COPY auth/ ./auth/
-COPY knowledge/ ./knowledge/
+COPY data/vector_store/ ./data/vector_store/
 
 # Make sure scripts in .local are usable
 ENV PATH=/root/.local/bin:$PATH

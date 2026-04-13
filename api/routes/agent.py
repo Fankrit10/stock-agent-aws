@@ -1,9 +1,10 @@
 """Agent query endpoints."""
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from api.schemas.request import QueryRequest
 from api.schemas.response import QueryResponse, AgentEvent
 from agent.observability import trace_agent_execution, get_trace_url, is_langfuse_enabled
+from auth import get_current_user
 from datetime import datetime
 import json
 import logging
@@ -13,7 +14,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/agent", tags=["agent"])
 
 @router.post("/query", response_model=QueryResponse)
-async def query_agent(request: QueryRequest):
+async def query_agent(request: QueryRequest, user: dict = Depends(get_current_user)):
     """
     Query the stock agent (non-streaming).
     
@@ -63,7 +64,7 @@ async def query_agent(request: QueryRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/query/stream")
-async def query_agent_stream(request: QueryRequest):
+async def query_agent_stream(request: QueryRequest, user: dict = Depends(get_current_user)):
     """
     Query the stock agent with streaming response.
     

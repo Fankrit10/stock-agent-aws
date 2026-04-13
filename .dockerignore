@@ -1,0 +1,14 @@
+venv/
+evenv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+.env
+.git/
+.gitignore
+cdk/node_modules/
+cdk/cdk.out/
+data/documents/
+*.md
+notebooks/
+test_*.py

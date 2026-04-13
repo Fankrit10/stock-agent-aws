@@ -6,6 +6,7 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as elbv2 from "aws-cdk-lib/aws-elasticloadbalancingv2";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as cognito from "aws-cdk-lib/aws-cognito";
+import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import { Construct } from "constructs";
 
 export interface EcsModuleProps {
@@ -19,6 +20,8 @@ export interface EcsModuleProps {
   desiredCount: number;
   userPool: cognito.UserPool;
   userPoolClient: cognito.UserPoolClient;
+  langfuseSecret: secretsmanager.Secret;
+  bedrockModelId: string;
 }
 
 /**
@@ -44,6 +47,8 @@ export class EcsModule extends Construct {
       desiredCount,
       userPool,
       userPoolClient,
+      langfuseSecret,
+      bedrockModelId,
     } = props;
 
     // VPC (usar default o crear nueva)
@@ -85,9 +90,16 @@ export class EcsModule extends Construct {
       environment: {
         ENV: environment,
         AWS_REGION: cdk.Stack.of(this).region,
+        BEDROCK_MODEL_ID: bedrockModelId,
+        BEDROCK_REGION: cdk.Stack.of(this).region,
         COGNITO_USER_POOL_ID: userPool.userPoolId,
         COGNITO_CLIENT_ID: userPoolClient.userPoolClientId,
         COGNITO_REGION: cdk.Stack.of(this).region,
+      },
+      secrets: {
+        LANGFUSE_PUBLIC_KEY: ecs.Secret.fromSecretsManager(langfuseSecret, "public_key"),
+        LANGFUSE_SECRET_KEY: ecs.Secret.fromSecretsManager(langfuseSecret, "secret_key"),
+        LANGFUSE_HOST: ecs.Secret.fromSecretsManager(langfuseSecret, "host"),
       },
       healthCheck: {
         command: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"],

@@ -1,0 +1,8 @@
+{
+    "EcrApiRepository4E604F88":  {
+                                     "RepositoryName":  "stock-agent-dev-3208-api"
+                                 },
+    "S3DocumentsBucket701889CB":  {
+                                      "BucketName":  "stock-agent-dev-3208-documents"
+                                  }
+}

@@ -1,111 +1,85 @@
-"""Langfuse observability integration."""
-from langfuse import Langfuse
-from .config import config
+"""Langfuse v4 observability integration."""
 import logging
 from typing import Optional
-from functools import wraps
-import asyncio
+from .config import config
 
 logger = logging.getLogger(__name__)
 
-# Initialize Langfuse client
-_langfuse_client: Optional[Langfuse] = None
+_langfuse_client = None
+_last_trace_url: Optional[str] = None
 
-def get_langfuse_client() -> Optional[Langfuse]:
-    """
-    Get or create Langfuse client.
-    
-    Returns:
-        Langfuse client or None if not configured
-    """
+
+def get_langfuse_client():
     global _langfuse_client
-    
+
     if _langfuse_client is not None:
         return _langfuse_client
-    
-    # Check if Langfuse is configured
+
     if not config.langfuse_public_key or not config.langfuse_secret_key:
-        logger.warning("Langfuse not configured. Observability disabled.")
+        logger.warning("Langfuse not configured — observability disabled.")
         return None
-    
+
     try:
+        from langfuse import Langfuse
         _langfuse_client = Langfuse(
             public_key=config.langfuse_public_key,
             secret_key=config.langfuse_secret_key,
             host=config.langfuse_host,
         )
-        logger.info("Langfuse client initialized successfully")
+        _langfuse_client.auth_check()
+        logger.info("Langfuse client initialized (v4)")
         return _langfuse_client
     except Exception as e:
         logger.error(f"Failed to initialize Langfuse: {e}")
         return None
 
+
 def is_langfuse_enabled() -> bool:
-    """Check if Langfuse is enabled and configured."""
     return get_langfuse_client() is not None
 
-# Current trace ID (thread-local would be better in production)
-_current_trace_id: Optional[str] = None
 
 async def trace_agent_execution(query: str, stream: bool = True):
-    """
-    Trace agent execution with Langfuse.
-    
-    Args:
-        query: User query
-        stream: Enable streaming
-        
-    Returns:
-        Agent response
-    """
-    global _current_trace_id
-    
+    """Run agent wrapped in a Langfuse v4 observation. Yields agent events."""
+    global _last_trace_url
+
     from .graph import run_agent
-    
+
     client = get_langfuse_client()
-    trace = None
-    
-    # Create trace if Langfuse is enabled
-    if client:
-        try:
-            trace = client.trace(
-                name="stock_agent_query",
-                user_id="api_user",
-                metadata={
-                    "query": query,
-                    "stream": stream,
-                    "model": config.bedrock_model_id,
-                }
-            )
-            _current_trace_id = trace.id
-            logger.info(f"Created Langfuse trace: {trace.id}")
-        except Exception as e:
-            logger.error(f"Failed to create Langfuse trace: {e}")
-    
+
+    if not client:
+        async for event in run_agent(query, stream=stream):
+            yield event
+        return
+
     try:
-        # Run agent
+        with client.start_as_current_observation(
+            name="stock_agent_query",
+            metadata={"query": query, "stream": stream, "model": config.bedrock_model_id},
+        ):
+            async for event in run_agent(query, stream=stream):
+                yield event
+
+            try:
+                _last_trace_url = client.get_trace_url()
+                logger.info(f"Langfuse trace: {_last_trace_url}")
+            except Exception as e:
+                logger.warning(f"Could not get trace URL: {e}")
+                _last_trace_url = None
+
+    except Exception as e:
+        logger.error(f"Langfuse tracing error: {e} — running without tracing")
         async for event in run_agent(query, stream=stream):
             yield event
     finally:
-        # Flush trace
-        if client and trace:
-            try:
-                client.flush()
-            except Exception as e:
-                logger.error(f"Failed to flush Langfuse: {e}")
+        try:
+            client.flush()
+        except Exception:
+            pass
+
 
 def get_trace_url() -> Optional[str]:
-    """
-    Get the URL of the current trace.
-    
-    Returns:
-        Trace URL or None
-    """
-    global _current_trace_id
-    
-    if _current_trace_id and is_langfuse_enabled():
-        return f"{config.langfuse_host}/trace/{_current_trace_id}"
-    return None
+    return _last_trace_url
 
-# Initialize client on module load
+
+# Initialize on module load
 get_langfuse_client()

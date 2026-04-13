@@ -41,7 +41,7 @@ export const ENVIRONMENTS: EnvironmentConfig[] = [
     ecs: {
       cpu: 512,
       memory: 1024,
-      desiredCount: 1,
+      desiredCount: 0, // starts at 0; deploy script scales to 1 after image push
     },
     opensearch: {
       collectionName: "stock-agent-dev",
@@ -60,7 +60,7 @@ export const ENVIRONMENTS: EnvironmentConfig[] = [
     ecs: {
       cpu: 1024,
       memory: 2048,
-      desiredCount: 2,
+      desiredCount: 0, // starts at 0; deploy script scales to 1 after image push
     },
     opensearch: {
       collectionName: "stock-agent-prod",

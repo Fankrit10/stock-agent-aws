@@ -54,9 +54,9 @@ class DocumentProcessor:
 
         limit = _page_limit()
         if limit:
-            print(f"📄 Loading PDFs (PAGE_LIMIT={limit} total pages)...")
+            print(f"[pdf] Loading PDFs (PAGE_LIMIT={limit} total pages)...")
         else:
-            print(f"📄 Loading {len(pdf_files)} PDF files...")
+            print(f"[pdf] Loading {len(pdf_files)} PDF files...")
 
         all_documents: List[Document] = []
 
@@ -77,20 +77,20 @@ class DocumentProcessor:
                 docs = docs[:remaining]
 
             all_documents.extend(docs)
-            print(f"    ✓ {len(docs)} pages loaded from {pdf_file.name}")
+            print(f"    [OK] {len(docs)} pages loaded from {pdf_file.name}")
 
             if limit and len(all_documents) >= limit:
                 print(f"  PAGE_LIMIT={limit} reached, skipping remaining files.")
                 break
 
-        print(f"✓ Total pages loaded: {len(all_documents)}")
+        print(f"[OK] Total pages loaded: {len(all_documents)}")
         return all_documents
     
     def chunk_documents(self, documents: List[Document]) -> List[Document]:
         """Split documents into chunks."""
-        print(f"✂️  Splitting into chunks (size={self.chunk_size}, overlap={self.chunk_overlap})...")
+        print(f"[split] Splitting into chunks (size={self.chunk_size}, overlap={self.chunk_overlap})...")
         chunks = self.text_splitter.split_documents(documents)
-        print(f"✓ Created {len(chunks)} chunks")
+        print(f"[OK] Created {len(chunks)} chunks")
         return chunks
     
     def process_documents(self, directory: str = "data/documents") -> List[Document]:

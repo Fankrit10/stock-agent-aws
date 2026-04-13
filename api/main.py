@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from api.routes import agent
+from api.gradio_app import build_gradio_app
+import gradio as gr
 import logging
 
 # Configure logging
@@ -29,6 +31,18 @@ app.add_middleware(
 
 # Include routers
 app.include_router(agent.router)
+
+# Mount Gradio UI at /ui
+# Auth: hardcoded demo credentials for testers
+# To add more users: [("user1", "pass1"), ("user2", "pass2")]
+gradio_demo = build_gradio_app()
+app = gr.mount_gradio_app(
+    app,
+    gradio_demo,
+    path="/ui",
+    auth=[("testuser", "StockAgent2024!")],
+    auth_message="Stock Agent Demo — enter your credentials to continue",
+)
 
 @app.get("/")
 async def root():
