@@ -116,29 +116,34 @@ def build_gradio_app() -> gr.Blocks:
 
             # ── Tab 2: Langfuse ──────────────────────────────────────────
             with gr.Tab("Observability (Langfuse)"):
-                gr.Markdown(f"## Langfuse Dashboard\n**Host:** {langfuse_host}")
+                gr.Markdown("## Langfuse Observability")
 
                 if is_langfuse_enabled():
-                    gr.Markdown(
-                        f"Langfuse is **enabled**. Click below to open the dashboard "
-                        f"(traces appear after each query in the Chat tab)."
-                    )
                     gr.HTML(
                         f"""
-                        <div style="text-align:center; margin: 20px 0;">
+                        <div style="font-family:sans-serif; padding: 8px 0;">
+                          <p>Langfuse is <strong>enabled</strong>. Each query in the Chat tab
+                          generates a trace you can inspect in the dashboard.</p>
+                          <div style="margin: 24px 0; text-align:center;">
                             <a href="{langfuse_host}" target="_blank"
-                               style="background:#6366f1;color:white;padding:12px 28px;
-                                      border-radius:8px;text-decoration:none;font-size:16px;">
-                               Open Langfuse Dashboard ↗
+                               style="background:#6366f1;color:white;padding:14px 32px;
+                                      border-radius:8px;text-decoration:none;font-size:16px;
+                                      font-weight:600;">
+                              Open Langfuse Dashboard ↗
                             </a>
+                          </div>
+                          <hr style="border:none;border-top:1px solid #e5e7eb; margin:24px 0;">
+                          <h3 style="margin-bottom:8px;">How to view a trace</h3>
+                          <ol style="line-height:1.8;">
+                            <li>Go to the <strong>Chat</strong> tab and send a question.</li>
+                            <li>After the response, a <em>trace link</em> appears on the right panel.</li>
+                            <li>Click the link to open that specific trace in Langfuse.</li>
+                            <li>Or open the dashboard above to browse all traces.</li>
+                          </ol>
+                          <p style="margin-top:16px; color:#6b7280; font-size:13px;">
+                            Host: <code>{langfuse_host}</code>
+                          </p>
                         </div>
-                        <iframe src="{langfuse_host}" width="100%" height="700px"
-                                style="border:1px solid #e5e7eb; border-radius:8px;"
-                                title="Langfuse Dashboard">
-                            <p>Your browser does not support iframes.
-                               <a href="{langfuse_host}" target="_blank">Open Langfuse</a>
-                            </p>
-                        </iframe>
                         """
                     )
                 else:
