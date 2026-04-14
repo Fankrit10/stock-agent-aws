@@ -18,8 +18,9 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Patch OS vulnerabilities in final image
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Patch OS vulnerabilities and install curl (required for ECS health check)
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy installed packages from builder
 COPY --from=builder /root/.local /root/.local

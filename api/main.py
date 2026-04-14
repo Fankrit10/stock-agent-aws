@@ -1,13 +1,14 @@
 """FastAPI application entry point."""
 import os
+import logging
+import boto3
+from botocore.exceptions import ClientError
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from api.routes import agent
 from api.pages import router as pages_router
 from api.gradio_app import build_gradio_app
 import gradio as gr
-import logging
 
 # Configure logging
 logging.basicConfig(
@@ -35,17 +36,43 @@ app.add_middleware(
 app.include_router(agent.router)
 app.include_router(pages_router)
 
+# ---------------------------------------------------------------------------
+# Gradio auth — delegates to Cognito so any user pool member can log in.
+# Falls back to no auth when Cognito is not configured (local dev).
+# ---------------------------------------------------------------------------
+_COGNITO_CLIENT_ID = os.getenv("COGNITO_CLIENT_ID", "")
+_COGNITO_REGION = os.getenv("COGNITO_REGION", os.getenv("AWS_REGION", "us-east-1"))
+
+
+def _cognito_auth(username: str, password: str) -> bool:
+    """Validate Gradio login credentials against Cognito USER_PASSWORD_AUTH."""
+    if not _COGNITO_CLIENT_ID:
+        return False
+    try:
+        client = boto3.client("cognito-idp", region_name=_COGNITO_REGION)
+        client.initiate_auth(
+            ClientId=_COGNITO_CLIENT_ID,
+            AuthFlow="USER_PASSWORD_AUTH",
+            AuthParameters={"USERNAME": username, "PASSWORD": password},
+        )
+        return True
+    except ClientError as e:
+        error_code = e.response["Error"]["Code"]
+        if error_code not in ("NotAuthorizedException", "UserNotFoundException"):
+            logger.warning("Cognito auth error: %s", e)
+        return False
+
+
+_gradio_auth = _cognito_auth if _COGNITO_CLIENT_ID else None
+
 # Mount Gradio UI at /ui
-# Auth: hardcoded demo credentials for testers
-# To add more users: [("user1", "pass1"), ("user2", "pass2")]
-_gradio_auth = None if os.getenv("ENV") != "prod" and not os.getenv("COGNITO_USER_POOL_ID") else [("testuser", "StockAgent2024!")]
 gradio_demo = build_gradio_app()
 app = gr.mount_gradio_app(
     app,
     gradio_demo,
     path="/ui",
     auth=_gradio_auth,
-    auth_message="Stock Agent Demo — enter your credentials to continue",
+    auth_message="Stock Agent Demo — enter your Cognito credentials to continue",
 )
 
 @app.get("/")

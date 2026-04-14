@@ -122,32 +122,56 @@ aws s3 sync data/vector_store s3://$S3_BUCKET_NAME/vector_store/
 
 The ECS task loads the vector store from S3 on startup (or rebuild in-container if missing).
 
-## 6 — Get a Cognito token (for authenticated API calls)
+## 6 — Deployed environment (dev)
+
+| | URL |
+|---|---|
+| Chat UI | http://stock-agent-dev-3208-alb-492104229.us-east-1.elb.amazonaws.com/ui/ |
+| REST API docs | http://stock-agent-dev-3208-alb-492104229.us-east-1.elb.amazonaws.com/docs |
+| Health check | http://stock-agent-dev-3208-alb-492104229.us-east-1.elb.amazonaws.com/health |
+
+**Test credentials (Cognito — dev environment)**
+
+| Field | Value |
+|---|---|
+| Username | `Usertest123` |
+| Password | `Usertest123` |
+
+Use these to log in on the Chat UI or to get a JWT token for API calls (see section 7).
+
+## 7 — Get a Cognito token (for authenticated API calls)
 
 ```bash
-# Create a user (first time)
-aws cognito-idp sign-up \
-  --client-id $COGNITO_CLIENT_ID \
-  --username user@example.com \
-  --password "Password1" \
-  --user-attributes Name=email,Value=user@example.com
-
-aws cognito-idp admin-confirm-sign-up \
-  --user-pool-id $COGNITO_USER_POOL_ID \
-  --username user@example.com
-
-# Get token
+# Get token using the test user
 TOKEN=$(aws cognito-idp initiate-auth \
   --client-id $COGNITO_CLIENT_ID \
   --auth-flow USER_PASSWORD_AUTH \
-  --auth-parameters USERNAME=user@example.com,PASSWORD="Password1" \
+  --auth-parameters USERNAME=Usertest123,PASSWORD=Usertest123 \
+  --region us-east-1 \
   --query 'AuthenticationResult.IdToken' --output text)
 ```
 
-## 7 — Query the deployed API
+To create additional users:
+```bash
+aws cognito-idp admin-create-user \
+  --user-pool-id $COGNITO_USER_POOL_ID \
+  --username <new-username> \
+  --temporary-password "<TempPass1>" \
+  --message-action SUPPRESS \
+  --region us-east-1
+
+aws cognito-idp admin-set-user-password \
+  --user-pool-id $COGNITO_USER_POOL_ID \
+  --username <new-username> \
+  --password "<FinalPass1>" \
+  --permanent \
+  --region us-east-1
+```
+
+## 8 — Query the deployed API
 
 ```bash
-API_URL=http://<AlbDnsName from CDK output>
+API_URL=http://stock-agent-dev-3208-alb-492104229.us-east-1.elb.amazonaws.com
 
 # Streaming query
 curl -N -X POST $API_URL/agent/query/stream \
