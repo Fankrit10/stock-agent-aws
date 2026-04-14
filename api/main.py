@@ -6,6 +6,7 @@ from botocore.exceptions import ClientError
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from api.routes import agent
+from api.routes import auth as auth_routes
 from api.pages import router as pages_router
 from api.gradio_app import build_gradio_app
 import gradio as gr
@@ -33,6 +34,7 @@ app.add_middleware(
 )
 
 # Include routers
+app.include_router(auth_routes.router)
 app.include_router(agent.router)
 app.include_router(pages_router)
 

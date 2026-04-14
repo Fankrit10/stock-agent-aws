@@ -5,6 +5,9 @@ Downloads documents and builds vector store.
 import sys
 from pathlib import Path
 
+# Ensure project root is on the path regardless of where the script is run from
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 def main():
     print("=" * 60)
     print("RAG System Setup")
@@ -67,8 +70,8 @@ def main():
     print("=" * 60)
     print()
     print("Next steps:")
-    print("1. Test the agent with RAG: python test_rag.py")
-    print("2. Start the API: python -m uvicorn api.main:app --reload")
+    print("1. Test the agent with RAG: python tests/test_rag.py")
+    print("2. Start the API: uvicorn api.main:app --reload")
     print()
     
     return 0
