@@ -29,6 +29,7 @@ COPY api/ ./api/
 COPY agent/ ./agent/
 COPY auth/ ./auth/
 COPY data/vector_store/ ./data/vector_store/
+COPY screenshots/ ./screenshots/
 
 # Make sure scripts in .local are usable
 ENV PATH=/root/.local/bin:$PATH

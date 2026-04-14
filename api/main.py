@@ -1,8 +1,10 @@
 """FastAPI application entry point."""
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from api.routes import agent
+from api.pages import router as pages_router
 from api.gradio_app import build_gradio_app
 import gradio as gr
 import logging
@@ -31,16 +33,18 @@ app.add_middleware(
 
 # Include routers
 app.include_router(agent.router)
+app.include_router(pages_router)
 
 # Mount Gradio UI at /ui
 # Auth: hardcoded demo credentials for testers
 # To add more users: [("user1", "pass1"), ("user2", "pass2")]
+_gradio_auth = None if os.getenv("ENV") != "prod" and not os.getenv("COGNITO_USER_POOL_ID") else [("testuser", "StockAgent2024!")]
 gradio_demo = build_gradio_app()
 app = gr.mount_gradio_app(
     app,
     gradio_demo,
     path="/ui",
-    auth=[("testuser", "StockAgent2024!")],
+    auth=_gradio_auth,
     auth_message="Stock Agent Demo — enter your credentials to continue",
 )
 
